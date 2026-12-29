@@ -16,8 +16,9 @@ Source: https://gitlab.com/shisou/homeassistant_weback_component (fork of
 >   the camera attribute `map_updated` tells when it was received
 >
 > **Switching from the original:** the domain (`weback_vacuum`) and the `configuration.yaml` block are unchanged.
-> In HACS remove "WeBack/Tesvor Vacuum", then install this version manually (below). HACS only supports GitHub,
-> so it cannot install or update this repository. No config changes needed.
+> In HACS remove "WeBack/Tesvor Vacuum", then add the GitHub copy of this project,
+> `https://github.com/shis0u/homeassistant_weback_component`, as a custom repository (category *Integration*),
+> download it and restart Home Assistant. No config changes needed.
 
 Home Assistant component for controlling robot from brand like : Neatsvor / Tesvor / Orfeld / Abir...
 This component can control robot using WeBack app.
@@ -26,7 +27,7 @@ This component can control robot using WeBack app.
 
 > This integration is not compatible with Tesvor robot models that use the “TESVOR HOME” application
 
-## Installation
+## Installation (manual)
 
 1. Download the last release: https://gitlab.com/shisou/homeassistant_weback_component/-/releases
 2. Copy `custom_components/weback_vacuum` into the `custom_components` folder of your Home Assistant
