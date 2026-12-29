@@ -5,6 +5,7 @@ import logging
 from homeassistant.helpers.discovery import load_platform
 from homeassistant.helpers import config_validation as cv
 import voluptuous as vol
+from homeassistant.util import slugify
 from homeassistant.const import (
     CONF_API_VERSION,
     CONF_CLIENT_ID,
@@ -100,6 +101,11 @@ async def async_setup(hass, config):
         )
         # Reuse the login done above instead of one more login per robot
         vacuum_device.adopt_session(weback_api)
+        # Show the map of the last run until a new one starts
+        vacuum_device.map_file = hass.config.path(
+            ".storage", f"weback_vacuum_map_{slugify(vacuum_device.name)}.png"
+        )
+        await hass.async_add_executor_job(vacuum_device.load_saved_map)
         await vacuum_device.load_maps()
         # Legacy gyro firmware already reports the cleaning path in its status
         if vacuum_device.path_map.update_from_status(vacuum_device.robot_status):

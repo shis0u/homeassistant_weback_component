@@ -5,7 +5,11 @@ VacDevice Module
 import asyncio
 import io
 import logging
+import os
+import threading
+from datetime import datetime, timezone
 
+from .gyromap import GyroPathMap
 from .vacmap import VacMap, VacMapDraw
 from .webackapi import WebackWssCtrl
 
@@ -40,6 +44,10 @@ class VacDevice(WebackWssCtrl):
         self.map_image_buffer = None
         self.map_camera = None
         self._loop = None
+        # Last cleaning map, kept on disk so it survives a restart
+        self.map_file = None
+        self.map_updated = None
+        self._map_file_lock = threading.Lock()
 
         # First init status from HTTP API
         if self.robot_status is None:
@@ -82,6 +90,54 @@ class VacDevice(WebackWssCtrl):
         """Map or cleaning path changed: re-render the camera image"""
         self.render_map()
 
+    def on_new_run(self):
+        """A new cleaning run starts: drop the map of the previous one"""
+        if self.map:
+            # LIDAR robots have a permanent map of the home
+            return
+        _LOGGER.debug("VacDevice: new cleaning run, map reset")
+        self.path_map = GyroPathMap()
+        self.map_image_buffer = None
+        self.map_updated = None
+        self._store_map()
+        self.trigger_map_camera_update()
+
+    def load_saved_map(self):
+        """Load the last cleaning map from disk (blocking)"""
+        try:
+            with open(self.map_file, "rb") as file:
+                self.map_image_buffer = file.read() or None
+            self.map_updated = datetime.fromtimestamp(
+                os.path.getmtime(self.map_file), timezone.utc
+            )
+        except FileNotFoundError:
+            pass
+        except OSError as err:
+            _LOGGER.warning("Unable to read the saved map: %s", err)
+
+    def _store_map(self):
+        """Save the current map (or remove it) without blocking the event loop"""
+        if self.map_file is not None and self._loop is not None:
+            self._loop.call_soon_threadsafe(
+                self._loop.run_in_executor, None, self._sync_map_file
+            )
+
+    def _sync_map_file(self):
+        """Make the file match the current map (blocking)"""
+        with self._map_file_lock:
+            image = self.map_image_buffer
+            try:
+                if image is None:
+                    if os.path.exists(self.map_file):
+                        os.remove(self.map_file)
+                    return
+                temp_file = f"{self.map_file}.tmp"
+                with open(temp_file, "wb") as file:
+                    file.write(image)
+                os.replace(temp_file, self.map_file)
+            except OSError as err:
+                _LOGGER.warning("Unable to save the map: %s", err)
+
     async def load_maps(self):
         """Load the current reuse map"""
 
@@ -105,6 +161,8 @@ class VacDevice(WebackWssCtrl):
             if not self.path_map.has_data:
                 return False
             self.map_image_buffer = self.path_map.render_png()
+            self.map_updated = datetime.now(timezone.utc)
+            self._store_map()
             self.trigger_map_camera_update()
             return True
 

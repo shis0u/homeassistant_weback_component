@@ -11,6 +11,7 @@ from homeassistant.components.camera import (
 from homeassistant.helpers.entity import generate_entity_id
 
 from . import DOMAIN, VacDevice
+from .gyromap import render_no_map_png
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ class WebackVacuumCamera(Camera):
         self._vacdevice.register_map_camera(self)
         self.content_type = "image/png"
         self._error = None
+        self._no_map_image = None
         _LOGGER.info("Vacuum Camera initialized: %s", self.name)
 
     @property
@@ -55,6 +57,8 @@ class WebackVacuumCamera(Camera):
     @property
     def extra_state_attributes(self):
         attributes = {}
+        if self._vacdevice.map_updated is not None:
+            attributes["map_updated"] = self._vacdevice.map_updated.isoformat(timespec="seconds")
         if self._vacdevice.map is not None:
             attributes["calibration_points"] = self._vacdevice.map.calibration_points()
             attributes["rooms"] = self._vacdevice.map.get_predefined_selections()
@@ -69,7 +73,9 @@ class WebackVacuumCamera(Camera):
         """Return bytes of camera image."""
         if self._vacdevice.has_map:
             return self.generate_image()
-        return None
+        if self._no_map_image is None:
+            self._no_map_image = render_no_map_png()
+        return self._no_map_image
 
     def generate_image(self):
         return self._vacdevice.map_image_buffer

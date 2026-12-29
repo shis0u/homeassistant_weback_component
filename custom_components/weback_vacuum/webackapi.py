@@ -42,6 +42,7 @@ TOKEN_RENEW_MARGIN = timedelta(minutes=15)
 # Same cadence as the app (MapActivity): ask for a map every 15s while cleaning, 10 tries max
 MAP_REQUEST_INTERVAL = 15
 MAP_REQUEST_MAX = 10
+MAP_REQUEST_SLOW_INTERVAL = 60
 # Robots from this firmware on push `map_data` after `begin_upload_map` (app: yw_es >= 6.0.5)
 MAP_WSS_MIN_VERSION = "6.0.5"
 
@@ -443,6 +444,12 @@ class WebackWssCtrl(WebackApi):
         CHARGE_MODE_CHARGE_DONE,
     }
 
+    # The robot is cleaning on its own (not returning home, not driven by hand)
+    RUN_STATES = CLEANING_STATES - {CHARGE_MODE_RETURNING, DIRECTION_CONTROL}
+
+    # The previous run is over. Paused and error are left out: the run can resume.
+    RUN_OVER_STATES = DOCKED_STATES | {IDLE_MODE, IDLE_MODE_HIBERNATING}
+
     # Payload attributes
     ASK_STATUS = "working_status"
     SET_FAN_SPEED = "fan_status"
@@ -476,6 +483,8 @@ class WebackWssCtrl(WebackApi):
         self.ws = None
         self.map = None
         self.path_map = GyroPathMap()
+        # None until the first status update
+        self._run_over = None
         self._refresh_time = 60
         self._last_refresh = 0
         self._last_map_time = 0
@@ -600,8 +609,16 @@ class WebackWssCtrl(WebackApi):
             thing_status = wss_data.get("thing_status") or {}
             self.adapt_refresh_time(thing_status)
 
+            known_status = self.robot_status or {}
+            if self._new_run_started(thing_status.get("working_status")):
+                self.on_new_run()
+                # Do not redraw the path of the previous run
+                known_status = {
+                    k: v for k, v in known_status.items() if k not in ("robot_x", "robot_y")
+                }
+
             # The app merges partial updates into the known status
-            new_status = {**(self.robot_status or {}), **thing_status}
+            new_status = {**known_status, **thing_status}
             if new_status != self.robot_status:
                 _LOGGER.debug("New update from cloud ->> push update")
                 self.robot_status = new_status
@@ -630,6 +647,11 @@ class WebackWssCtrl(WebackApi):
 
     def _handle_map_data(self, raw_map):
         """Decode a pushed map: LIDAR map (MapData) or gyro cleaning path (ProMapData)."""
+        if not raw_map or (isinstance(raw_map, str) and raw_map.isdecimal()):
+            # The cloud sends a short numeric code (e.g. "111") while it has no map.
+            # A real payload is base64 of zlib data and always contains letters.
+            _LOGGER.debug("WebackApi (WSS) No map available (code=%s)", raw_map)
+            return
         try:
             data = decode_map_payload(raw_map)
             if "MapData" in data:
@@ -650,13 +672,30 @@ class WebackWssCtrl(WebackApi):
                 msg_excpt,
             )
 
+    def _new_run_started(self, working_status) -> bool:
+        """True once, when cleaning starts after the robot was docked or idle"""
+        if self._run_over is None:
+            # First update: a run already in progress (HA restart) is not a new one
+            known = (self.robot_status or {}).get("working_status")
+            self._run_over = known in self.RUN_OVER_STATES
+        if working_status in self.RUN_OVER_STATES:
+            self._run_over = True
+        elif working_status in self.RUN_STATES and self._run_over:
+            self._run_over = False
+            return True
+        return False
+
+    def on_new_run(self):
+        """Called (from the socket thread) when a new cleaning run starts"""
+
     def on_map_update(self):
         """Called (from the socket thread) after the map changed"""
 
     async def request_map(self, thing_name, sub_type):
         """
         Ask a non-LIDAR robot to upload its cleaning map, like the app does while
-        its map screen is open: every 15s while cleaning, at most 10 times in a row.
+        its map screen is open: every 15s while cleaning. After 10 unanswered requests
+        in a row, keep asking once a minute.
         """
         status = self.robot_status or {}
         if self.map is not None:
@@ -664,10 +703,12 @@ class WebackWssCtrl(WebackApi):
         if status.get("working_status") not in self.CLEANING_STATES:
             self._map_requests = 0
             return
-        if (
-            time.time() - self._last_map_time < MAP_REQUEST_INTERVAL
-            or self._map_requests >= MAP_REQUEST_MAX
-        ):
+        interval = (
+            MAP_REQUEST_INTERVAL
+            if self._map_requests < MAP_REQUEST_MAX
+            else MAP_REQUEST_SLOW_INTERVAL
+        )
+        if time.time() - self._last_map_time < interval:
             return
         self._map_requests += 1
         self._last_map_time = time.time()

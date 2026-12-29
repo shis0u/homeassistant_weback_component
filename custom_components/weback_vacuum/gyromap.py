@@ -14,7 +14,7 @@ import binascii
 import io
 import logging
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,6 +32,27 @@ AREA_COLORS = {1: COLOR_CLEANED, 2: COLOR_AREA_2, 3: COLOR_AREA_3}
 # Longest side of the rendered image in pixels
 TARGET_SIZE = 512
 MARGIN = 4
+
+
+def render_no_map_png() -> bytes:
+    """Placeholder shown until the robot has sent its first map."""
+    img = Image.new("RGB", (TARGET_SIZE, TARGET_SIZE // 2), (0x1B, 0x1B, 0x1F))
+    draw = ImageDraw.Draw(img)
+    center = (TARGET_SIZE // 2, TARGET_SIZE // 4)
+    for offset, size, color, text in (
+        (-16, 28, (0xE4, 0xE1, 0xE6), "No map yet"),
+        (20, 18, (0x9A, 0x98, 0xA0), "Appears while cleaning"),
+    ):
+        draw.text(
+            (center[0], center[1] + offset),
+            text,
+            fill=color,
+            font=ImageFont.load_default(size),
+            anchor="mm",
+        )
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 class GyroPathMap:
