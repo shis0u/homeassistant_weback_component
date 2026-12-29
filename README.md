@@ -1,8 +1,7 @@
 # WeBack component for HomeAssistant
 
-[![](https://img.shields.io/github/release/Jezza34000/homeassistant_weback_component/all.svg?style=for-the-badge)](https://github.com/Jezza34000/homeassistant_weback_component)
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/integration)\
-![Maintenance](https://img.shields.io/maintenance/no/2025?style=flat-square)
+Source: https://gitlab.com/shisou/homeassistant_weback_component (fork of
+[Jezza34000/homeassistant_weback_component](https://github.com/Jezza34000/homeassistant_weback_component))
 
 > **Fork note** — this fork keeps the integration working with the current WeBack cloud
 > (protocol checked against the WeBack 6.1.7 Android app) and Home Assistant 2026.x:
@@ -13,10 +12,12 @@
 > - battery: new `sensor.<name>_battery`, and `battery_level` stays a vacuum attribute for existing dashboards
 > - robots without LIDAR (gyro): the map camera (`camera.<name>_map`) shows the cleaning path like the app.
 >   Enable the camera entity if it is disabled. The path is requested every 15 s while the robot cleans
+> - the last map is kept (also after a restart) until the next cleaning run starts from the dock or idle;
+>   the camera attribute `map_updated` tells when it was received
 >
 > **Switching from the original:** the domain (`weback_vacuum`) and the `configuration.yaml` block are unchanged.
-> In HACS remove "WeBack/Tesvor Vacuum", add this repository as a custom repository (category *Integration*),
-> download it and restart Home Assistant. No config changes needed.
+> In HACS remove "WeBack/Tesvor Vacuum", then install this version manually (below). HACS only supports GitHub,
+> so it cannot install or update this repository. No config changes needed.
 
 Home Assistant component for controlling robot from brand like : Neatsvor / Tesvor / Orfeld / Abir...
 This component can control robot using WeBack app.
@@ -25,18 +26,10 @@ This component can control robot using WeBack app.
 
 > This integration is not compatible with Tesvor robot models that use the “TESVOR HOME” application
 
-## Installation (with HACS)
+## Installation
 
-1. Got to HACS
-2. Integrations
-3. EXPLORE & DOWNLOAD REPOSITORIES
-4. Enter "Weback"
-5. DOWNLOAD THIS REPOSITORY
-
-## Installation (manual)
-
-1. Download last release.
-2. Unzip `weback_component` folder into your HomeAssistant : `custom_components`
+1. Download the last release: https://gitlab.com/shisou/homeassistant_weback_component/-/releases
+2. Copy `custom_components/weback_vacuum` into the `custom_components` folder of your Home Assistant
 3. Restart HA
 
 ## Configuration

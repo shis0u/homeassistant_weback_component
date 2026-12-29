@@ -5,12 +5,12 @@
       "@Jezza34000"
     ],
     "config_flow": false,
-    "documentation": "https://github.com/Jezza34000/homeassistant_weback_component/blob/main/README.md",
+    "documentation": "https://gitlab.com/shisou/homeassistant_weback_component",
     "iot_class": "cloud_polling",
-    "issue_tracker": "https://github.com/Jezza34000/homeassistant_weback_component/issues",
+    "issue_tracker": "https://gitlab.com/shisou/homeassistant_weback_component/-/issues",
     "requirements": [
         "httpx==0.28.1",
         "websocket-client==1.8.0"
     ],
-    "version": "1.2.2"
+    "version": "1.2.3"
   }
