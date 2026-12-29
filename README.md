@@ -1,6 +1,6 @@
 # WeBack component for HomeAssistant
 
-Source: https://gitlab.com/shisou/homeassistant_weback_component (fork of
+Source: https://github.com/shis0u/homeassistant_weback_component (fork of
 [Jezza34000/homeassistant_weback_component](https://github.com/Jezza34000/homeassistant_weback_component))
 
 > **Fork note** — this fork keeps the integration working with the current WeBack cloud
@@ -16,7 +16,7 @@ Source: https://gitlab.com/shisou/homeassistant_weback_component (fork of
 >   the camera attribute `map_updated` tells when it was received
 >
 > **Switching from the original:** the domain (`weback_vacuum`) and the `configuration.yaml` block are unchanged.
-> In HACS remove "WeBack/Tesvor Vacuum", then add the GitHub copy of this project,
+> In HACS remove "WeBack/Tesvor Vacuum", then add this project,
 > `https://github.com/shis0u/homeassistant_weback_component`, as a custom repository (category *Integration*),
 > download it and restart Home Assistant. No config changes needed.
 
@@ -29,7 +29,7 @@ This component can control robot using WeBack app.
 
 ## Installation (manual)
 
-1. Download the last release: https://gitlab.com/shisou/homeassistant_weback_component/-/releases
+1. Download the last release: https://github.com/shis0u/homeassistant_weback_component/releases
 2. Copy `custom_components/weback_vacuum` into the `custom_components` folder of your Home Assistant
 3. Restart HA
 
